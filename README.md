@@ -1,97 +1,80 @@
-# Group 5420：shuffled CV 会把次日股票预测的 AUC 高估多少？
+# How Much Does Shuffled Cross-Validation Overstate Next-Day Stock Prediction?
 
-**一句话**：我们用过去的价格预测 NASDAQ-100 股票第二天涨不涨，然后比较三种交叉验证（CV）方式估出来的 AUC 和真实 AUC 差多少。重点看最常用的 shuffled（随机打乱）CV 会不会高估模型的表现。
+Code and results for the ESE 5420 (University of Pennsylvania, Fall 2026) final paper of Group 5420:
+Jin Wang, Qidi An, Yixun Lu. This is a course project written in the format of a machine learning paper; it has not been peer reviewed.
 
-**成员**：Jin、Qidi、Yixun。目前的数据、特征、切分、模型和评估，由 **Jin 和 Qidi 一起完成**；Yixun 负责关键图的完善和误差分析。
+**Question.** When predicting whether a NASDAQ-100 stock closes higher the next trading day, how much does shuffled
+$K$-fold cross-validation overstate out-of-sample AUC compared with date-grouped and walk-forward validation, and does
+that bias change which model is selected?
+
+**Short answer.** Over 12 annual test years (2012-2023), shuffled CV overstates the realized AUC in every year for
+logistic regression, LightGBM and a two-layer MLP, by 0.012 to 0.024 on average; walk-forward estimates are within 0.004.
+Independent replications of a simulated panel with a known AUC show that the overstatement comes from same-day dependence
+between stocks. A sealed 2024-2026 period, opened once, confirms the pattern.
 
 ---
 
-## 从哪里开始看
+## Where the paper's numbers come from
 
-| 想做什么 | 打开 |
+```
+Kaggle price file (not redistributed, see "Data")
+   │
+   ▼
+notebooks/colab_notebook.ipynb      the group's Colab notebook, Parts 1-13 (all real-data experiments)
+   │  Step 21 exports the per-year numbers
+   ▼
+results/paper/*.csv                 results.csv, selection.csv, robust.csv, final.csv, splits.csv, ...
+   │                                                     sim/run_sim.py ──► sim/sim_results.csv (simulated panel)
+   ▼                                                                │
+paper/analysis.py, paper/fig_design.py  ◄──────────────────────────────┘
+   │
+   ▼
+every table, figure and number in the paper
+```
+
+| Path | What it is |
 |---|---|
-| 了解研究计划 | [docs/proposal.txt](docs/proposal.txt) |
-| 看结果和代码（推荐） | [analysis.ipynb](analysis.ipynb)：主 notebook，第 1 步到第 6 步，每一步都有说明和输出 |
-| 看做到哪了、谁接下来做什么 | [PROGRESS.md](PROGRESS.md) |
-| 看关键图 | [figures/key_figure_v1_logistic.png](figures/key_figure_v1_logistic.png) |
+| `notebooks/colab_notebook.ipynb` | The notebook behind every real-data result: data checks, 23 features, look-ahead test, splits, the three validation schemes, logistic regression, LightGBM, MLP, model selection, robustness reruns, the 2024-2026 final check, and the export. Live copy: <https://colab.research.google.com/drive/1PRNnM-LmKXILUlrXRlhSEvTBvLgdDDUv> |
+| `results/paper/` | The notebook's exported results, exactly as used in the paper |
+| `sim/` | The simulated panel with a known AUC: `simpanel.py` (model), `run_sim.py` (runs the replications), `sim_results.csv` (the 400 replications used in the paper). Same code as Part 12 of the notebook |
+| `paper/` | Scripts that turn the CSVs into the paper's tables (`tab_*.tex`), numbers (`numbers.tex`) and figures (`fig_*.pdf`) |
+| `src/`, `tests/`, `analysis.ipynb` | An independent local implementation of steps 1-6 (data, features, splits, models, logistic-regression bias analysis), with 61 automated checks (look-ahead test, split checks, AUC code against scikit-learn). It reproduces the notebook's 36 logistic-regression results to within 0.00002 on a different machine |
+| `docs/` | The approved project proposal |
+| `figures/` | Early version of the key figure (checkpoint, 9 Nov) |
 
----
+## Reproducing the results
 
-## 项目流程（文件名里的数字就是第几步）
+1. **Data.** Download `NASDAQ100_Historical_Data.csv` from
+   [Kaggle](https://www.kaggle.com/datasets/jacksaleeby/nasdaq100-historical-data-2000-2026-upvote).
+2. **Real-data experiments.** Open the notebook in Colab, set `PROJECT_DIR` (section 1.2) to an **empty** Drive folder that
+   contains the CSV, and run all cells. Results are checkpointed to `PROJECT_DIR/outputs` after every test year, so a
+   stopped run resumes; an existing `outputs` folder is read instead of retrained, so a true rerun needs an empty folder.
+   The slowest steps are the LightGBM and MLP model-selection analyses.
+3. **Simulated panel.** `python sim/run_sim.py sim_results.csv` (about 2.5 hours on two CPUs; resumable). It is switched off
+   in the notebook (`RUN_SIMULATION = False`) for speed.
+4. **Paper tables and figures.** `cd paper && NOPENNY=9.9 python analysis.py && python fig_design.py`.
+   Running this on the files in `results/paper/` and `sim/` reproduces the paper's tables and numbers exactly.
 
-```
-原始价格 CSV
-   │
-   ▼
-第 1 步  读数据、检查数据            src/step1_load_data.py
-   │
-   ▼
-第 2 步  造 23 个特征和标签          src/step2_features.py      ← 检查：tests/test_step2_no_lookahead.py（防偷看）
-   │
-   ▼
-第 3 步  切分                        src/step3_splits.py        ← 检查：tests/test_step3_splits.py
-         · 每个测试年 Y：用 Y 之前的数据训练，Y 当测试
-         · 训练部分里做三种 CV：shuffled / 按日期分组 / walk-forward
-         · 测试年的交易日 bootstrap 抽样 1,000 次
-   │
-   ▼
-第 4 步  模型（逻辑回归、LightGBM）   src/step4_models.py
-   │
-   ▼
-第 5 步  每种 CV 的估计值 vs 真实值    src/step5_evaluate.py      ← 检查：tests/test_step5_evaluate.py
-         逐年跑 12 个测试年 → results/results.csv
-   │
-   ▼
-第 6 步  12 年汇总 + 关键图           src/step6_summary.py       → figures/key_figure_v1_logistic.png
-```
+Requirements: Python 3.11 with numpy, pandas, scipy, scikit-learn, lightgbm, matplotlib, torch (notebook only) and
+pandas_market_calendars (`fig_design.py` only). The local environment is pinned in `requirements.txt`.
 
-所有事先定死的设置（随机种子、模型参数、调参网格）都集中在 [src/config.py](src/config.py)，其他文件都从这里读。
+**Determinism.** All randomness uses seed 5420, and every model and validation scheme uses the same folds and the same
+1,000 day-bootstrap resamples. In the notebook, LightGBM is trained multithreaded (`n_jobs=-1`) and the MLP uses PyTorch on
+the CPU, so a rerun on a machine with a different number of cores can differ in the last digits. The simulated panel runs
+LightGBM in deterministic mode.
 
----
+**A note on intervals.** Some notebook cells (Steps 9-19) also print 95% t-intervals and sign-test p-values across the 12
+test years. The 12 development sets are nested, so those intervals treat dependent years as independent and are
+superseded: the paper describes the 12 years (mean, range, counts) and takes honest intervals from the simulated panel.
+The notebook marks these cells with a note.
 
-## 每个文件夹是什么
+## Data
 
-| 文件 / 文件夹 | 是什么 | 需要打开吗 |
-|---|---|---|
-| `analysis.ipynb` | **主 notebook**，按第 1–6 步调用 `src/` 里的代码，显示全部结果 | ✅ 主要看这个 |
-| `src/` | 每一步的代码，文件名带步骤编号 | 想看某一步的具体代码时打开 |
-| `tests/` | 自动检查：防偷看、切分正确、评估代码和 sklearn 一致 | 一般不用打开，在 notebook 里运行即可 |
-| `results/results.csv` | 结果表，每行一个（模型, 测试年, CV 方式）：cv_auc（估计）、test_auc（真实）、test_lo / test_hi（真实值的 95% 区间） | 想看原始数字时 |
-| `figures/` | 图 | ✅ |
-| `docs/` | proposal（文本版和 PDF 版） | 了解计划时 |
-| `notebooks/colab_notebook.ipynb` | 组里的 Colab notebook 的存档（提交给教授的 Colab 链接就是它） | 存档 |
-| `notebooks/early_draft.ipynb` | 最早的数据读取草稿，已被上面的内容取代 | 存档 |
-| `PROGRESS.md` | 进度、已定的决定、每个人的待办 | ✅ |
-| `CLAUDE.md` | 给 AI 助手（Claude）看的项目规则 | 不用 |
-| `requirements.txt`、`pytest.ini` | Python 库的版本、测试设置 | 不用 |
-| `data/` | 原始数据，**不上传 GitHub**（自己从 Kaggle 下载放进来） | — |
+*NASDAQ-100 Historical Data 2000-2026* by jacksaleeby on Kaggle, licensed CC BY-SA 4.0 (upstream price source not named).
+514,075 rows, 100 tickers, 3 January 2000 to 18 February 2026. The price data are not included in this repository; only
+derived results (AUCs) are. Feature definitions follow the Kaggle competition
+"Stock Market Signal: Predict Next-Day Returns" (23 of its 27 indicators; the other 4 are exact rescalings of returns).
 
----
+## AI use
 
-## 目前的主要结果（逻辑回归，12 个测试年 2012–2023）
-
-| CV 方式 | 平均高估了多少 AUC | 12 年里高估的年数 |
-|---|---|---|
-| shuffled 5 折 | **+0.0116** | 12 / 12 |
-| 按日期随机分 5 折 | +0.0081 | 10 / 12 |
-| walk-forward | +0.0020（和 0 没有显著差别） | 9 / 12 |
-
-三种方式两两比较，排序 12 年全部一致：shuffled > 按日期分组 > walk-forward。详细数字见 PROGRESS.md 和 notebook 第 6 步。
-
----
-
-## 怎么运行（本地）
-```bash
-conda activate finalpaper     # Python 3.11，库的版本见 requirements.txt
-# 把 Kaggle 的 NASDAQ100_Historical_Data.csv 放进 data/
-python -m pytest -v           # 61 项自动检查
-```
-然后打开 `analysis.ipynb`，kernel 选 "Python (finalpaper)"，点 Run All（约 4 分钟）。
-
-## 数据
-- 价格：Kaggle "NASDAQ100 Historical Data 2000-2026"（jacksaleeby），CC BY-SA 4.0。514,075 行、100 只股票，2000-01-03 到 2026-02-18。
-- 特征定义：Kaggle 比赛 "Stock Market Signal: Predict Next-Day Returns" 文档里的指标（27 个，去掉 4 个重复后用 23 个）。
-- 建模用的表：491,772 行，上涨占 50.58%。
-
-## AI 使用（proposal 要求记录）
-我们用 Claude（Anthropic）协助整理项目结构、把 Colab 代码整理成文件、编写自动检查和交叉验证、审查是否有数据泄露。每一行代码都由组员检查过，所有数字都用固定种子重跑过。
+See the AI use statement in the acknowledgements of the paper.

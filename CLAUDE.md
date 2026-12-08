@@ -55,6 +55,11 @@ step5_evaluate -> step6_summary; settings in src/config.py; tests/test_stepN_*.p
 main notebook (sections = steps 1-6). docs/ = proposal; notebooks/colab_notebook.ipynb = archive of the group Colab
 (the link submitted to the professor); notebooks/early_draft.ipynb = old draft. data/ is not committed.
 README.md is the guided tour; PROGRESS.md the status. Keep this structure when adding files.
+Paper pipeline (added 2026-12-08): notebooks/colab_notebook.ipynb (Qidi's final Colab, Parts 1-13, the reference for every
+paper number) exports results/paper/*.csv; sim/ holds the simulated panel (simpanel.py, run_sim.py, sim_results.csv);
+paper/analysis.py + paper/fig_design.py turn those files into the paper's tables, numbers and figures (generated files are
+not committed). In the Colab reference, LightGBM runs with n_jobs=-1 and no deterministic flag (decision 2026-12-08: keep it,
+and report the rerun difference in the paper).
 
 ## Attribution
 Work so far (data, features, splits, models, evaluation) is credited to "Jin and Qidi" jointly; do NOT write
