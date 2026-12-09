@@ -36,6 +36,7 @@ every table, figure and number in the paper
 |---|---|
 | `notebooks/colab_notebook.ipynb` | The notebook behind every real-data result: data checks, 23 features, look-ahead test, splits, the three validation schemes, logistic regression, LightGBM, MLP, model selection, robustness reruns, the 2024-2026 final check, and the export. Live copy: <https://colab.research.google.com/drive/1PRNnM-LmKXILUlrXRlhSEvTBvLgdDDUv> |
 | `results/paper/` | The notebook's exported results, exactly as used in the paper |
+| `results/rerun/` | A from-scratch rerun of the notebook on another machine and its row-by-row comparison with `results/paper/` |
 | `sim/` | The simulated panel with a known AUC: `simpanel.py` (model), `run_sim.py` (runs the replications), `sim_results.csv` (the 400 replications used in the paper). Same code as Part 12 of the notebook |
 | `paper/` | Scripts that turn the CSVs into the paper's tables (`tab_*.tex`), numbers (`numbers.tex`) and figures (`fig_*.pdf`) |
 | `src/`, `tests/`, `analysis.ipynb` | An independent local implementation of steps 1-6 (data, features, splits, models, logistic-regression bias analysis), with 61 automated checks (look-ahead test, split checks, AUC code against scikit-learn). It reproduces the notebook's 36 logistic-regression results to within 0.00002 on a different machine |
@@ -58,10 +59,12 @@ every table, figure and number in the paper
 Requirements: Python 3.11 with numpy, pandas, scipy, scikit-learn, lightgbm, matplotlib, torch (notebook only) and
 pandas_market_calendars (`fig_design.py` only). The local environment is pinned in `requirements.txt`.
 
-**Determinism.** All randomness uses seed 5420, and every model and validation scheme uses the same folds and the same
-1,000 day-bootstrap resamples. In the notebook, LightGBM is trained multithreaded (`n_jobs=-1`) and the MLP uses PyTorch on
-the CPU, so a rerun on a machine with a different number of cores can differ in the last digits. The simulated panel runs
-LightGBM in deterministic mode.
+**Determinism and a from-scratch rerun.** All randomness uses seed 5420, and every model and validation scheme uses the
+same folds and the same 1,000 day-bootstrap resamples. In the notebook, LightGBM is trained multithreaded (`n_jobs=-1`)
+and the MLP uses PyTorch on the CPU. A from-scratch rerun on a different Colab machine (8 CPUs, newer library versions)
+reproduced every LightGBM number exactly and every logistic-regression number to within 0.0006, with every
+hyperparameter pick the same; MLP numbers differed by at most 0.0011 per entry (0.0005 in any reported mean). No
+conclusion changes. Details: [`results/rerun/`](results/rerun/). The simulated panel runs LightGBM in deterministic mode.
 
 **A note on intervals.** Some notebook cells (Steps 9-19) also print 95% t-intervals and sign-test p-values across the 12
 test years. The 12 development sets are nested, so those intervals treat dependent years as independent and are

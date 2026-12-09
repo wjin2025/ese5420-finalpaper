@@ -1,0 +1,13 @@
+table,model,rows,rows_missing,max_abs_diff,mean_abs_diff,picks_differ,verdict
+results,lightgbm,36,0,0,0,0,identical
+results,logistic,36,0,6.0e-05,6.25e-07,0,DIFFERENT - see max_abs_diff
+results,mlp,36,0,0.00088,0.00032,0,DIFFERENT - see max_abs_diff
+selection,lightgbm,36,0,0,0,0,identical
+selection,logistic,36,0,0,0,0,identical
+selection,mlp,36,0,0.00098,0.00029,0,DIFFERENT - see max_abs_diff
+robust,lightgbm,84,0,0,0,0,identical
+robust,logistic,84,0,0.00055,1.40e-05,0,DIFFERENT - see max_abs_diff
+robust,mlp,84,0,0.00114,0.00023,0,DIFFERENT - see max_abs_diff
+final,lightgbm,3,0,0,0,0,identical
+final,logistic,3,0,0,0,0,identical
+final,mlp,3,0,0.00066,0.00025,0,DIFFERENT - see max_abs_diff
