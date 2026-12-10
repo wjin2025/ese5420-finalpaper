@@ -214,6 +214,9 @@ def real_tables(r, rob, sel, splits, fin):
             macro(f'Max{k}{key}', f'{d.max():.3f}')
         macro(f'Test{key}', f'{test[m].mean():.3f}')
     out['tab_bias'] = '\n'.join(lines)
+    allyears = pd.concat([test[m] for m in MODELS])
+    macro('TestYearMin', f'{allyears.min():.3f}')
+    macro('TestYearMax', f'{allyears.max():.3f}')
     wf = [err[m]['walk_forward'].mean() for m in MODELS]
     macro('ErrWFMin', f4(min(wf)))
     macro('ErrWFMax', f4(max(wf)))
@@ -242,10 +245,15 @@ def real_tables(r, rob, sel, splits, fin):
     macro('ShareSameMin', pct(min(shares_same)))
     macro('ResidMax', f4(max([rec[m].mean() for m in MODELS] + [err[m]['walk_forward'].mean() for m in MODELS])))
     macro('ShareSameMax', pct(max(shares_same)))
+    shares_wf = [(err[m]['shuffled'] - err[m]['date_grouped']).mean() /
+                 (err[m]['shuffled'] - err[m]['walk_forward']).mean() for m in MODELS]
+    macro('ShareSameWFMin', pct(min(shares_wf)))
+    macro('ShareSameWFMax', pct(max(shares_wf)))
 
     # ---- Table 4: robustness reruns (means over the 12 years; years with S - DG > 0 in brackets)
     lines = []
     DGWF = {}
+    SHARE = {}
     for m in MODELS:
         key = {'logistic': 'Log', 'lightgbm': 'Lgb', 'mlp': 'Mlp'}[m]
         for k, (name, label) in enumerate((('main', 'Main'), ('no_penny', 'No stock-days $<\\$5$'),
@@ -255,6 +263,7 @@ def real_tables(r, rob, sel, splits, fin):
             sdg, swf = e['shuffled'] - e['date_grouped'], e['shuffled'] - e['walk_forward']
             cells = [MNAME[m] if k == 0 else '', label] + [tnum(e[s].mean()) for s in SCHEMES] + \
                     [f'{tnum(sdg.mean())} ({int((sdg > 0).sum())})', f'{tnum(swf.mean())} ({int((swf > 0).sum())})',
+                     f"{pct(sdg.mean() / e['shuffled'].mean())}\\%",
                      f"{res.groupby('year')['test_auc'].first().mean():.3f}"]
             lines.append(' & '.join(cells) + r' \\')
             tag = {'main': 'Main', 'no_penny': 'Np', 'xs_median': 'Xs'}[name]
@@ -263,6 +272,7 @@ def real_tables(r, rob, sel, splits, fin):
             macro(f'Rob{tag}SDG{key}', f4(sdg.mean()))
             macro(f'Rob{tag}DGWF{key}', f4((e['date_grouped'] - e['walk_forward']).mean()))
             DGWF.setdefault(tag, []).append((e['date_grouped'] - e['walk_forward']).mean())
+            SHARE.setdefault(tag, []).append(sdg.mean() / e['shuffled'].mean())
             macro(f'Rob{tag}SWF{key}', f4(swf.mean()))
             macro(f'Rob{tag}PosSDG{key}', str(int((sdg > 0).sum())))
             macro(f'Rob{tag}PosSWF{key}', str(int((swf > 0).sum())))
@@ -272,6 +282,9 @@ def real_tables(r, rob, sel, splits, fin):
     for tag, v in DGWF.items():
         macro(f'Rob{tag}DGWFMin', f4(min(v)))
         macro(f'Rob{tag}DGWFMax', f4(max(v)))
+    for tag, v in SHARE.items():
+        macro(f'Rob{tag}ShareMin', pct(min(v)))
+        macro(f'Rob{tag}ShareMax', pct(max(v)))
 
     # ---- Table 5: selection, each scheme's pick against the walk-forward pick of the same year
     lines = []
@@ -309,7 +322,7 @@ def real_tables(r, rob, sel, splits, fin):
         for m in MODELS:
             fm = fin[fin.model == m].set_index('scheme')
             t, lo, hi = fm.loc['shuffled', ['test_fixed', 'test_fixed_lo', 'test_fixed_hi']]
-            cells = [MNAME[m], f'{t:.4f} [{lo:.3f}, {hi:.3f}]']
+            cells = [MNAME[m], f'{t:.4f} [{lo:.4f}, {hi:.4f}]']
             for s in SCHEMES:
                 cells.append(f"{fm.loc[s, 'cv_fixed']:.4f}")
             for s in SCHEMES:
@@ -319,8 +332,8 @@ def real_tables(r, rob, sel, splits, fin):
             lines.append(' & '.join(cells) + r' \\')
             key = {'logistic': 'Log', 'lightgbm': 'Lgb', 'mlp': 'Mlp'}[m]
             macro(f'FinTest{key}', f'{t:.4f}')
-            macro(f'FinLo{key}', f'{lo:.3f}')
-            macro(f'FinHi{key}', f'{hi:.3f}')
+            macro(f'FinLo{key}', f'{lo:.4f}')
+            macro(f'FinHi{key}', f'{hi:.4f}')
             for s, kk in zip(SCHEMES, ('S', 'DG', 'WF')):
                 macro(f'FinErr{kk}{key}', f4(fm.loc[s, 'cv_fixed'] - t))
                 macro(f'FinCV{kk}{key}', f4(fm.loc[s, 'cv_fixed']))
