@@ -3,7 +3,7 @@
 Code and results for the ESE 5420 (University of Pennsylvania, Fall 2026) final paper of Group 5420:
 Jin Wang, Qidi An, Yixun Lu. This is a course project written in the format of a machine learning paper; it has not been peer reviewed.
 
-**Paper:** [`paper/paper.pdf`](paper/paper.pdf) (the version submitted on 11 December 2026).
+**Paper:** [`paper/paper.pdf`](paper/paper.pdf) (final version, December 2026). **Five-minute video:** https://youtu.be/WOy8z1x9BiA
 
 **Question.** When predicting whether a NASDAQ-100 stock closes higher the next trading day, how much does shuffled
 $K$-fold cross-validation overstate out-of-sample AUC compared with date-grouped and walk-forward validation, and does
