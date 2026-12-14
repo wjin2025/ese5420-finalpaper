@@ -3,14 +3,21 @@
 Code and results for the ESE 5420 (University of Pennsylvania, Fall 2026) final paper of Group 5420:
 Jin Wang, Qidi An, Yixun Lu. This is a course project written in the format of a machine learning paper; it has not been peer reviewed.
 
+**Paper:** [`paper/paper.pdf`](paper/paper.pdf) (the version submitted on 11 December 2026).
+
 **Question.** When predicting whether a NASDAQ-100 stock closes higher the next trading day, how much does shuffled
 $K$-fold cross-validation overstate out-of-sample AUC compared with date-grouped and walk-forward validation, and does
 that bias change which model is selected?
 
-**Short answer.** Over 12 annual test years (2012-2023), shuffled CV overstates the realized AUC in every year for
-logistic regression, LightGBM and a two-layer MLP, by 0.012 to 0.024 on average; walk-forward estimates are within 0.004.
-Independent replications of a simulated panel with a known AUC show that the overstatement comes from same-day dependence
-between stocks. A sealed 2024-2026 period, opened once, confirms the pattern.
+**Short answer.** The signal is weak: realized AUCs average only 0.514 to 0.518. Over 12 annual test years (2012-2023),
+shuffled CV overstates the realized AUC in every year for logistic regression, LightGBM and a two-layer MLP, by 0.012 to
+0.024 on average, roughly the size of the whole signal; walk-forward's mean error is at most 0.0035. The gap between
+shuffled and date-grouped CV, which differ only in whether a day's stocks can share a fold, is 31-55% of the
+overstatement (an accounting split between these schemes, not a causal decomposition); most of the rest disappears when
+date-grouped folds validate only recent years. In a simulated panel with a known AUC, a common daily shock alone produces
+such an overstatement, and it vanishes without one. The schemes often pick different hyperparameters, but the picks
+perform about equally well. A single sealed 2024-2026 period, opened once, agrees in direction; its wide intervals cannot
+fix the size of the bias. The 12 test years share most of their development data, so they are described, not tested.
 
 ---
 
@@ -38,9 +45,9 @@ every table, figure and number in the paper
 | `results/paper/` | The notebook's exported results, exactly as used in the paper |
 | `results/rerun/` | A from-scratch rerun of the notebook on another machine and its row-by-row comparison with `results/paper/` |
 | `sim/` | The simulated panel with a known AUC: `simpanel.py` (model), `run_sim.py` (runs the replications), `sim_results.csv` (the 400 replications used in the paper). Same code as Part 12 of the notebook |
-| `paper/` | Scripts that turn the CSVs into the paper's tables (`tab_*.tex`), numbers (`numbers.tex`) and figures (`fig_*.pdf`) |
+| `paper/` | The submitted paper (`paper.pdf`) and the scripts that turn the CSVs into the paper's tables (`tab_*.tex`), numbers (`numbers.tex`) and figures (`fig_*.pdf`) |
 | `src/`, `tests/`, `analysis.ipynb` | An independent local implementation of steps 1-6 (data, features, splits, models, logistic-regression bias analysis), with 61 automated checks (look-ahead test, split checks, AUC code against scikit-learn). It reproduces the notebook's 36 logistic-regression results to within 0.00002 on a different machine |
-| `docs/` | The approved project proposal |
+| `docs/` | The approved project proposal; `docs/internal/` holds the team's working notes (progress log, instructions for the coding assistant) |
 | `figures/` | Early version of the key figure (checkpoint, 9 Nov) |
 
 ## Reproducing the results
@@ -68,8 +75,8 @@ conclusion changes. Details: [`results/rerun/`](results/rerun/). The simulated p
 
 **A note on intervals.** Some notebook cells (Steps 9-19) also print 95% t-intervals and sign-test p-values across the 12
 test years. The 12 development sets are nested, so those intervals treat dependent years as independent and are
-superseded: the paper describes the 12 years (mean, range, counts) and takes honest intervals from the simulated panel.
-The notebook marks these cells with a note.
+superseded: the paper describes the 12 years (mean, range, counts) without intervals. The simulated panel's 95% intervals
+describe the simulation only, not the real years. The notebook marks these cells with a note.
 
 ## Data
 
